@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TECHNO-RUNNER ULTIMATE v2</title>
+    <style>
+        :root {
+            --bg-dark: #050505;
+            --card-bg: #141414;
+            --primary: #CCFF00; /* Volt */
+            --accent: #FF2D55; /* Crimson */
+            --endurance: #BF5AF2; /* Purple for Endurance */
+            --cool: #00F0FF; /* Cyan */
+            --text: #FFFFFF;
+            --text-dim: #888888;
+            --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-stack); -webkit-tap-highlight-color: transparent; user-select: none; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text);
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            font-size: 16px;
+        }
+
+        /* --- BACKGROUND FX --- */
+        .ambient-glow {
+            position: absolute; width: 100%; height: 100%; top: 0; left: 0; z-index: -1;
+            background: radial-gradient(circle at 50% 40%, #1a1a1a 0%, #000 80%);
+            transition: background 1.5s ease;
+        }
+        body[data-mood="sprint"] .ambient-glow { background: radial-gradient(circle at 50% 40%, rgba(50, 10, 10, 0.6) 0%, #000 90%); }
+        body[data-mood="climb"] .ambient-glow { background: radial-gradient(circle at 50% 40%, rgba(50, 30, 0, 0.6) 0%, #000 90%); }
+        body[data-mood="cruise"] .ambient-glow { background: radial-gradient(circle at 50% 40%, rgba(30, 0, 50, 0.6) 0%, #000 90%); }
+
+        /* --- SCREENS COMMON --- */
+        .screen {
+            flex: 1; display: flex; flex-direction: column; 
+            padding: 20px; overflow-y: auto; position: absolute; 
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark);
+            transition: opacity 0.4s ease;
+            opacity: 0; pointer-events: none; z-index: 0;
+        }
+        .screen.active { opacity: 1; pointer-events: all; z-index: 10; position: relative; }
+
+        /* --- 1. SETUP SCREEN --- */
+        .header { margin-bottom: 20px; border-bottom: 1px solid #222; padding-bottom: 15px; display:flex; justify-content:space-between; align-items:end;}
+        .header h1 { font-style: italic; font-weight: 900; font-size: 1.8rem; letter-spacing: -1px; line-height: 1;}
+        .header h1 span { color: var(--primary); }
+        .version { font-size: 0.7rem; color: #444; font-weight: bold;}
+
+        .section-label { color: var(--text-dim); font-size: 0.75rem; text-transform: uppercase; font-weight: bold; letter-spacing: 1px; margin: 15px 0 8px 0; }
+        
+        .mode-grid { display: grid; gap: 10px; }
+        
+        .opt-card {
+            background: var(--card-bg); border: 1px solid #333; border-radius: 14px; padding: 16px;
+            display: flex; flex-direction: column; cursor: pointer; transition: all 0.2s; position: relative;
+        }
+        .opt-card.active { border-color: var(--primary); background: rgba(204, 255, 0, 0.03); }
+        
+        .card-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 5px; }
+        .card-icon { font-size: 1.4rem; margin-right: 12px; }
+        .card-title { font-weight: 800; color: white; font-size: 1rem; flex: 1; text-transform: uppercase; }
+        .info-btn { 
+            width: 24px; height: 24px; border-radius: 50%; border: 1px solid #555; 
+            display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #aaa;
+        }
+
+        /* Sub-pills inside card */
+        .variant-scroll {
+            display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; padding-bottom: 5px;
+            mask-image: linear-gradient(to right, black 90%, transparent);
+            -webkit-mask-image: linear-gradient(to right, black 90%, transparent);
+        }
+        .pill { 
+            background: #222; color: #888; padding: 6px 14px; border-radius: 20px; 
+            font-size: 0.75rem; font-weight: bold; white-space: nowrap; border: 1px solid transparent; transition: all 0.2s;
+        }
+        .pill.active { background: var(--text); color: black; box-shadow: 0 0 10px rgba(255,255,255,0.2); }
+
+        .slider-group { background: var(--card-bg); padding: 15px; border-radius: 12px; border: 1px solid #333; display: flex; flex-direction: column; gap: 20px;}
+        .slider-row { display: flex; flex-direction: column; gap: 8px; }
+        .slider-head { display: flex; justify-content: space-between; font-weight: bold; font-size: 0.9rem; }
+        input[type=range] { width: 100%; accent-color: var(--primary); height: 6px; background: #333; border-radius: 3px; outline: none;}
+
+        .btn-main {
+            margin-top: auto; background: var(--primary); color: black; border: none; padding: 22px;
+            border-radius: 40px; font-size: 1.2rem; font-weight: 900; text-transform: uppercase; letter-spacing: 1px;
+            box-shadow: 0 4px 20px rgba(204, 255, 0, 0.25); width: 100%; cursor: pointer;
+        }
+
+        /* --- 2. WORKOUT SCREEN --- */
+        #workout-view { padding: 0; }
+        .hud-top { 
+            padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; 
+            background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+        }
+        .timer-mini { font-variant-numeric: tabular-nums; font-weight: 700; color: #bbb; font-size: 1.1rem; }
+
+        /* GRAPH */
+        #visualizer {
+            height: 120px; width: 100%; display: flex; align-items: flex-end; gap: 3px; 
+            overflow: hidden; position: relative;
+            padding: 0 50% 0 50%; /* Center active bar */
+            mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+        }
+        .v-bar { flex-shrink: 0; width: 12%; min-width: 40px; background: #333; border-radius: 4px 4px 0 0; transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1); opacity: 0.4; border-bottom: 1px solid #000; }
+        .v-bar.active { background: var(--text); opacity: 1; box-shadow: 0 0 20px rgba(255,255,255,0.3); border: 1px solid white; z-index: 2; transform: scale(1.05); }
+        .v-bar.past { opacity: 0.2; background: #555; }
+        /* Type Colors */
+        .v-bar[data-t="high"] { background: var(--accent); }
+        .v-bar[data-t="mid"] { background: var(--endurance); }
+        .v-bar[data-t="low"] { background: var(--primary); }
+        .v-bar[data-t="warm"], .v-bar[data-t="cool"] { background: var(--cool); }
+
+        /* CENTER RING */
+        .center-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+        .progress-svg { transform: rotate(-90deg); width: 280px; height: 280px; }
+        .ring-bg { fill: none; stroke: #222; stroke-width: 6; }
+        .ring-fg { fill: none; stroke: var(--primary); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+        
+        .stage-info { position: absolute; text-align: center; display: flex; flex-direction: column; align-items: center; }
+        .label-phase { font-size: 1.6rem; font-weight: 900; font-style: italic; text-transform: uppercase; margin-bottom: 0; line-height: 1;}
+        .timer-big { font-size: 5.5rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -3px; line-height: 0.9; margin: 5px 0; }
+        .next-pill { background: #222; padding: 6px 16px; border-radius: 20px; font-size: 0.8rem; color: #999; border: 1px solid #333; }
+
+        /* METRICS */
+        .metrics-deck { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 0 20px 20px; }
+        .m-card { background: rgba(20,20,20,0.8); border-radius: 16px; padding: 15px; text-align: center; border-top: 3px solid #444; backdrop-filter: blur(10px); }
+        .m-card.spd { border-color: var(--primary); }
+        .m-card.inc { border-color: var(--accent); }
+        .m-val { font-size: 3rem; font-weight: 800; line-height: 1; color: white; }
+        .m-lbl { font-size: 0.75rem; color: #888; font-weight: bold; margin-top: 5px; }
+
+        /* CONTROLS */
+        .dock { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; padding: 0 20px 30px; }
+        .c-btn { border: none; border-radius: 12px; padding: 20px 0; font-weight: bold; color: white; font-size: 0.9rem; text-transform: uppercase; }
+        .btn-stop { background: #301010; color: var(--accent); }
+        .btn-pause { background: #222; }
+        .btn-skip { background: #222; color: var(--primary); }
+
+        /* --- 3. SUMMARY SCREEN --- */
+        #summary-view { text-align: center; justify-content: center; gap: 20px; }
+        .sum-title { font-size: 2rem; font-style: italic; color: var(--primary); margin-bottom: 20px; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; }
+        .stat-box { background: #222; padding: 20px; border-radius: 15px; }
+        .stat-num { font-size: 2rem; font-weight: bold; color: white; }
+        .stat-lbl { font-size: 0.8rem; color: #888; text-transform: uppercase; }
+        .btn-home { background: white; color: black; padding: 20px; border-radius: 40px; border: none; font-weight: 900; width: 100%; margin-top: auto; }
+
+        /* --- MODAL (MISSION BRIEF) --- */
+        #info-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+            z-index: 100; display: none; align-items: center; justify-content: center; padding: 30px;
+        }
+        .modal-card { background: #1c1c1c; border: 1px solid #444; padding: 25px; border-radius: 20px; max-width: 400px; width: 100%; box-shadow: 0 20px 50px black; }
+        .modal-title { color: var(--primary); font-size: 1.5rem; font-weight: 800; font-style: italic; margin-bottom: 10px; text-transform: uppercase; }
+        .modal-body { color: #ccc; line-height: 1.5; font-size: 0.95rem; margin-bottom: 20px; }
+        .modal-close { background: #333; color: white; border: none; padding: 12px; width: 100%; border-radius: 10px; font-weight: bold; }
+
+        /* OVERLAY (COUNTDOWN) */
+        #overlay-alert {
+            position: absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.7); opacity: 0; transition: opacity 0.2s; z-index: 50;
+        }
+        #overlay-alert.visible { opacity: 1; }
+        .alert-num { font-size: 10rem; font-weight: 900; color: var(--primary); line-height: 0.8; }
+        .alert-text { font-size: 2rem; color: white; font-style: italic; text-transform: uppercase; }
+
+    </style>
+</head>
+<body>
+
+    <div class="ambient-glow"></div>
+
+    <!-- 1. SETUP MENU -->
+    <div id="setup-view" class="screen active">
+        <div class="header">
+            <h1>TECHNO<span>RUNNER</span></h1>
+            <div class="version">ULTIMATE v2.0</div>
+        </div>
+
+        <div class="section-label">Categoría de Entrenamiento</div>
+        <div class="mode-grid">
+            
+            <!-- HIIT CARD -->
+            <div class="opt-card active" id="card-hiit" onclick="ui.selectCat('HIIT')">
+                <div class="card-top">
+                    <div style="display:flex; align-items:center;">
+                        <span class="card-icon">⚡</span>
+                        <div class="card-title">HIIT / Sprint</div>
+                    </div>
+                    <button class="info-btn" onclick="ui.showInfo('HIIT', event)">i</button>
+                </div>
+                <div class="variant-scroll" id="vars-HIIT">
+                    <div class="pill active" onclick="ui.selectVar('classic', this, event)">Clásico</div>
+                    <div class="pill" onclick="ui.selectVar('pyramid', this, event)">Pirámide</div>
+                    <div class="pill" onclick="ui.selectVar('tabata', this, event)">Tabata</div>
+                </div>
+            </div>
+
+            <!-- HILLS CARD -->
+            <div class="opt-card" id="card-hills" onclick="ui.selectCat('HILLS')">
+                <div class="card-top">
+                    <div style="display:flex; align-items:center;">
+                        <span class="card-icon">⛰️</span>
+                        <div class="card-title">Montaña</div>
+                    </div>
+                    <button class="info-btn" onclick="ui.showInfo('HILLS', event)">i</button>
+                </div>
+                <div class="variant-scroll" id="vars-HILLS" style="display:none">
+                    <div class="pill active" onclick="ui.selectVar('rolling', this, event)">Rolling</div>
+                    <div class="pill" onclick="ui.selectVar('everest', this, event)">Everest</div>
+                    <div class="pill" onclick="ui.selectVar('hike', this, event)">P. Hike</div>
+                </div>
+            </div>
+
+            <!-- ENDURANCE CARD (NEW) -->
+            <div class="opt-card" id="card-endurance" onclick="ui.selectCat('ENDURANCE')">
+                <div class="card-top">
+                    <div style="display:flex; align-items:center;">
+                        <span class="card-icon">🏃</span>
+                        <div class="card-title">Resistencia</div>
+                    </div>
+                    <button class="info-btn" onclick="ui.showInfo('ENDURANCE', event)">i</button>
+                </div>
+                <div class="variant-scroll" id="vars-ENDURANCE" style="display:none">
+                    <div class="pill active" onclick="ui.selectVar('tempo', this, event)">Tempo</div>
+                    <div class="pill" onclick="ui.selectVar('prog', this, event)">Progresivo</div>
+                    <div class="pill" onclick="ui.selectVar('fartlek', this, event)">Fartlek</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-label">Parámetros</div>
+        <div class="slider-group">
+            <div class="slider-row">
+                <div class="slider-head"><span>Duración Total</span><span id="disp-dur">30 min</span></div>
+                <input type="range" id="rng-dur" min="15" max="60" step="5" value="30" oninput="ui.updateSliders()">
+            </div>
+            <div class="slider-row">
+                <div class="slider-head"><span>Nivel Atleta</span><span id="disp-lvl" style="color:var(--primary)">Intermedio</span></div>
+                <input type="range" id="rng-lvl" min="0" max="2" step="1" value="1" oninput="ui.updateSliders()">
+            </div>
+        </div>
+
+        <button class="btn-main" onclick="app.start()">INICIAR MISIÓN</button>
+    </div>
+
+    <!-- 2. WORKOUT HUD -->
+    <div id="workout-view" class="screen">
+        <div class="hud-top">
+            <div style="font-weight:900; font-style:italic; font-size:0.9rem;">CMD <span style="color:var(--primary)">LIVE</span></div>
+            <div class="timer-mini" id="total-time">00:00</div>
+        </div>
+
+        <!-- VISUALIZER GRAPH -->
+        <div id="visualizer"></div>
+
+        <!-- RING TIMER -->
+        <div class="center-stage">
+            <svg class="progress-svg">
+                <circle class="ring-bg" cx="140" cy="140" r="130"></circle>
+                <circle class="ring-fg" id="ring-arc" cx="140" cy="140" r="130" stroke-dasharray="816" stroke-dashoffset="0"></circle>
+            </svg>
+            <div class="stage-info">
+                <div class="label-phase" id="ph-title">SPRINT</div>
+                <div class="timer-big" id="ph-timer">00:00</div>
+                <div class="next-pill" id="ph-next">Siguiente: Recupera</div>
+            </div>
+        </div>
+
+        <!-- METRICS -->
+        <div class="metrics-deck">
+            <div class="m-card spd">
+                <div class="m-val" id="val-spd">0.0</div>
+                <div class="m-lbl">VELOCIDAD KM/H</div>
+            </div>
+            <div class="m-card inc">
+                <div class="m-val" id="val-inc">0</div>
+                <div class="m-lbl">PENDIENTE %</div>
+            </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="dock">
+            <button class="c-btn btn-stop" onclick="app.confirmExit()">STOP</button>
+            <button class="c-btn btn-pause" id="btn-pause" onclick="app.togglePause()">PAUSA</button>
+            <button class="c-btn btn-skip" onclick="app.skipBlock()">SALTAR</button>
+        </div>
+
+        <!-- ALERT OVERLAY -->
+        <div id="overlay-alert">
+            <div class="alert-num" id="ov-num">3</div>
+            <div class="alert-text" id="ov-text">CAMBIO</div>
+        </div>
+    </div>
+
+    <!-- 3. SUMMARY SCREEN -->
+    <div id="summary-view" class="screen">
+        <h1 class="sum-title">MISIÓN CUMPLIDA</h1>
+        <div class="stat-grid">
+            <div class="stat-box">
+                <div class="stat-num" id="sum-time">00:00</div>
+                <div class="stat-lbl">Tiempo Total</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-num" id="sum-dist">0.0</div>
+                <div class="stat-lbl">Km (Est)</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-num" id="sum-cal">0</div>
+                <div class="stat-lbl">Kcal (Est)</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-num" id="sum-avg">0.0</div>
+                <div class="stat-lbl">Vel. Media</div>
+            </div>
+        </div>
+        <button class="btn-home" onclick="location.reload()">VOLVER AL MENÚ</button>
+    </div>
+
+    <!-- 4. INFO MODAL -->
+    <div id="info-modal" onclick="this.style.display='none'">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-title" id="mod-title">TITLE</div>
+            <div class="modal-body" id="mod-body">Description text...</div>
+            <button class="modal-close" onclick="document.getElementById('info-modal').style.display='none'">CERRAR</button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIG DATABASE ---
+        const LEVELS = [
+            { name: "PRINCIPIANTE", spdBase: 5, spdHigh: 8, incMax: 5 },
+            { name: "INTERMEDIO", spdBase: 6.5, spdHigh: 11, incMax: 9 },
+            { name: "AVANZADO", spdBase: 9, spdHigh: 15, incMax: 12 }
+        ];
+
+        const DESCRIPTIONS = {
+            HIIT: {
+                title: "HIIT & VELOCIDAD",
+                text: "Entrenamiento de Intervalos de Alta Intensidad. Diseñado para maximizar el consumo de oxígeno (VO2 Max) y quemar grasa rápidamente. Alternarás entre sprints a máxima capacidad y periodos de recuperación activa."
+            },
+            HILLS: {
+                title: "FUERZA EN MONTAÑA",
+                text: "Sesiones enfocadas en el uso de la inclinación de la cinta. Fortalece glúteos, isquiotibiales y gemelos sin el impacto articular de la velocidad extrema. Simula subidas reales."
+            },
+            ENDURANCE: {
+                title: "RESISTENCIA Y FONDO",
+                text: "Entrenamientos más largos y sostenidos. Ideales para mejorar la capacidad aeróbica base, la resistencia mental y preparar distancias medias (5K, 10K)."
+            }
+        };
+
+        const MOTIVATION = [
+            "¡Tú mandas, no la máquina!", "¡Mantén la postura!", "¡Respira hondo y sigue!", 
+            "¡El dolor es temporal, la gloria es eterna!", "¡Vamos, eres una máquina!", 
+            "¡Último esfuerzo, no te rindas!"
+        ];
+
+        // --- UI LOGIC ---
+        const ui = {
+            cat: 'HIIT',
+            var: 'classic',
+            
+            selectCat: function(c) {
+                this.cat = c;
+                // Cards Visuals
+                document.querySelectorAll('.opt-card').forEach(el => el.classList.remove('active'));
+                document.getElementById('card-'+c.toLowerCase()).classList.add('active');
+                // Pills Visuals
+                document.querySelectorAll('.variant-scroll').forEach(el => el.style.display='none');
+                const box = document.getElementById('vars-'+c);
+                box.style.display = 'flex';
+                // Auto-select first pill
+                const firstPill = box.querySelector('.pill');
+                if(firstPill) this.selectVar(firstPill.getAttribute('onclick').match(/'([^']+)'/)[1], firstPill);
+            },
+
+            selectVar: function(v, el, ev) {
+                if(ev) ev.stopPropagation();
+                this.var = v;
+                const parent = el.parentNode;
+                parent.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+                el.classList.add('active');
+            },
+
+            updateSliders: function() {
+                const d = document.getElementById('rng-dur').value;
+                const l = document.getElementById('rng-lvl').value;
+                document.getElementById('disp-dur').innerText = d + " min";
+                document.getElementById('disp-lvl').innerText = LEVELS[l].name;
+            },
+
+            showInfo: function(key, ev) {
+                if(ev) ev.stopPropagation();
+                const d = DESCRIPTIONS[key];
+                document.getElementById('mod-title').innerText = d.title;
+                document.getElementById('mod-body').innerText = d.text;
+                document.getElementById('info-modal').style.display = 'flex';
+            },
+
+            switchScreen: function(id) {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                document.getElementById(id).classList.add('active');
+            }
+        };
+
+        // --- GENERATOR ENGINE ---
+        const generator = {
+            build: function(cat, vart, dur, lvl) {
+                let segments = [];
+                const warm = 300; // 5 min
+                const cool = 300; // 5 min
+                const workTime = (dur * 60) - warm - cool;
+                
+                // Warmup
+                segments.push({ type:'warm', name:'CALENTAMIENTO', dur:warm, spd: lvl.spdBase-1.5, inc:0 });
+
+                // Core Logic
+                if (cat === 'HIIT') {
+                    if (vart === 'classic') { // 1:1 ratio
+                        let t = 0;
+                        while(t < workTime) {
+                            segments.push({ type:'high', name:'¡SPRINT!', dur:60, spd: lvl.spdHigh, inc:1 });
+                            segments.push({ type:'low', name:'RECUPERA', dur:60, spd: lvl.spdBase, inc:0 });
+                            t += 120;
+                        }
+                    } else if (vart === 'tabata') { // 20s/10s
+                        let t = 0;
+                        while(t < workTime) {
+                            for(let i=0; i<8; i++) { // 4 min round
+                                segments.push({ type:'high', name:'TABATA', dur:20, spd: lvl.spdHigh+0.5, inc:1 });
+                                segments.push({ type:'low', name:'PAUSA', dur:10, spd:4, inc:0 });
+                            }
+                            segments.push({ type:'low', name:'DESCANSO LARGO', dur:60, spd: lvl.spdBase, inc:0 });
+                            t += 300; 
+                        }
+                    } else if (vart === 'pyramid') {
+                        const steps = [30, 60, 90, 60, 30];
+                        let idx = 0, t = 0;
+                        while(t < workTime) {
+                            const d = steps[idx % steps.length];
+                            segments.push({ type:'high', name:`SERIE ${d}s`, dur:d, spd: lvl.spdHigh, inc:1 });
+                            segments.push({ type:'low', name:'RECUPERA', dur:d, spd: lvl.spdBase, inc:0 });
+                            t += (d * 2); idx++;
+                        }
+                    }
+                } 
+                else if (cat === 'HILLS') {
+                    if (vart === 'everest') { // Progressive incline
+                        const block = 120;
+                        const rounds = Math.floor(workTime/block);
+                        for(let i=0; i<rounds; i++) {
+                            const inc = Math.min(15, 3 + i + (lvl.incMax/5));
+                            segments.push({ type:'high', name:'ESCALADA', dur:block, spd: lvl.spdBase, inc: Math.round(inc) });
+                        }
+                    } else if (vart === 'hike') { // High incline walking
+                        let t = 0;
+                        while(t < workTime) {
+                            segments.push({ type:'high', name:'POWER HIKE', dur:180, spd: 5.5, inc: lvl.incMax });
+                            segments.push({ type:'low', name:'LLANO', dur:60, spd: 6, inc: 2 });
+                            t += 240;
+                        }
+                    } else { // Rolling
+                        let t = 0;
+                        while(t < workTime) {
+                            const isHard = Math.random() > 0.4;
+                            segments.push({ 
+                                type: isHard ? 'high':'mid', 
+                                name: isHard ? 'CUESTA DURA':'PENDIENTE SUAVE', 
+                                dur: 120, spd: lvl.spdBase, 
+                                inc: isHard ? lvl.incMax : Math.floor(lvl.incMax/2) 
+                            });
+                            t += 120;
+                        }
+                    }
+                }
+                else if (cat === 'ENDURANCE') {
+                    if (vart === 'tempo') {
+                        // 1 big block
+                        segments.push({ type:'mid', name:'TEMPO RUN', dur:workTime, spd: lvl.spdHigh - 1.5, inc: 1 });
+                    } else if (vart === 'prog') {
+                        // Speed increases every 5 mins
+                        const stepTime = 300;
+                        let steps = Math.ceil(workTime / stepTime);
+                        let s = lvl.spdBase;
+                        const stepInc = (lvl.spdHigh - lvl.spdBase) / steps;
+                        for(let i=0; i<steps; i++) {
+                            segments.push({ type:'mid', name:'NIVEL '+(i+1), dur:stepTime, spd: s, inc:1 });
+                            s += stepInc;
+                        }
+                    } else { // Fartlek (Random speed play)
+                        let t = 0;
+                        while(t < workTime) {
+                            const fast = Math.random() > 0.5;
+                            const d = Math.floor(Math.random() * 120) + 60;
+                            segments.push({ 
+                                type: fast ? 'high' : 'mid',
+                                name: fast ? 'RITMO ALTO' : 'RODAJE',
+                                dur: d,
+                                spd: fast ? lvl.spdHigh - 0.5 : lvl.spdBase,
+                                inc: 1
+                            });
+                            t += d;
+                        }
+                    }
+                }
+
+                // Cooldown
+                segments.push({ type:'cool', name:'ENFRIAMIENTO', dur:cool, spd: 4, inc:0 });
+                return segments;
+            }
+        };
+
+        // --- APP CONTROLLER ---
+        const app = {
+            data: [],
+            idx: 0,
+            timeLeft: 0,
+            totalTime: 0,
+            elapsed: 0,
+            timer: null,
+            paused: false,
+            tts: window.speechSynthesis,
+            wakeLock: null,
+            totalDist: 0, // estimate
+
+            start: function() {
+                const dur = parseInt(document.getElementById('rng-dur').value);
+                const lvlIdx = document.getElementById('rng-lvl').value;
+                
+                this.data = generator.build(ui.cat, ui.var, dur, LEVELS[lvlIdx]);
+                this.totalTime = this.data.reduce((a,b)=>a+b.dur, 0);
+                this.elapsed = 0;
+                this.totalDist = 0;
+                
+                ui.switchScreen('workout-view');
+                this.renderGraph();
+                this.reqWakeLock();
+                this.speak("Entrenamiento iniciado. Vamos allá.");
+                
+                this.loadSegment(0);
+                this.timer = setInterval(() => this.tick(), 1000);
+            },
+
+            loadSegment: function(i) {
+                if(i >= this.data.length) return this.finish();
+                this.idx = i;
+                const s = this.data[i];
+                this.timeLeft = s.dur;
+
+                // UI Texts
+                document.getElementById('ph-title').innerText = s.name;
+                document.getElementById('val-spd').innerText = s.spd.toFixed(1);
+                document.getElementById('val-inc').innerText = s.inc;
+                
+                // Color Mood
+                let mood = 'cruise';
+                let color = 'var(--primary)';
+                if(s.type === 'high') { mood = 'sprint'; color = 'var(--accent)'; }
+                if(s.type === 'mid') { mood = 'climb'; color = 'var(--endurance)'; }
+                if(s.type === 'warm' || s.type === 'cool') { color = 'var(--cool)'; }
+                
+                document.body.setAttribute('data-mood', mood);
+                document.getElementById('ph-title').style.color = color;
+                document.getElementById('ring-arc').style.stroke = color;
+                document.querySelector('.m-card.spd').style.borderColor = color;
+
+                // Next info
+                const next = this.data[i+1];
+                document.getElementById('ph-next').innerText = next ? `Siguiente: ${next.name} (${next.spd}km)` : "FIN";
+
+                // Audio Announce
+                this.speak(`Cambio. ${s.name}. Velocidad ${s.spd}`);
+                this.updateGraph();
+            },
+
+            tick: function() {
+                if(this.paused) return;
+
+                // Counters
+                this.timeLeft--;
+                this.elapsed++;
+                
+                // Stats accumulators (Approx Distance = speed * time / 3600)
+                const currentSpd = this.data[this.idx].spd;
+                this.totalDist += (currentSpd / 3600);
+
+                // UI Updates
+                document.getElementById('ph-timer').innerText = this.fmt(this.timeLeft);
+                const remainTotal = Math.max(0, this.totalTime - this.elapsed);
+                document.getElementById('total-time').innerText = this.fmt(remainTotal);
+
+                // Ring Animation
+                const segDur = this.data[this.idx].dur;
+                const dash = 816; // 2*PI*130
+                const offset = dash - ((this.timeLeft / segDur) * dash);
+                document.getElementById('ring-arc').style.strokeDashoffset = -offset;
+
+                // Random Motivation (every ~45s in high intensity)
+                if(this.data[this.idx].type === 'high' && this.timeLeft % 45 === 0 && this.timeLeft > 10) {
+                    const msg = MOTIVATION[Math.floor(Math.random() * MOTIVATION.length)];
+                    this.speak(msg);
+                }
+
+                // Countdown Overlay
+                if(this.timeLeft <= 3 && this.timeLeft > 0) {
+                    document.getElementById('overlay-alert').classList.add('visible');
+                    document.getElementById('ov-num').innerText = this.timeLeft;
+                    const nextName = this.data[this.idx+1] ? this.data[this.idx+1].name : "FIN";
+                    document.getElementById('ov-text').innerText = nextName;
+                    this.speak(this.timeLeft.toString());
+                } else {
+                    document.getElementById('overlay-alert').classList.remove('visible');
+                }
+
+                if(this.timeLeft <= 0) this.loadSegment(this.idx+1);
+            },
+
+            renderGraph: function() {
+                const con = document.getElementById('visualizer');
+                con.innerHTML = '';
+                const maxS = Math.max(...this.data.map(d=>d.spd));
+                
+                this.data.forEach((d, i) => {
+                    const bar = document.createElement('div');
+                    bar.className = 'v-bar';
+                    bar.id = 'bar-'+i;
+                    bar.setAttribute('data-t', d.type);
+                    
+                    // Height relative to speed (min 20%)
+                    const h = 20 + ((d.spd / maxS) * 80);
+                    bar.style.height = h + '%';
+                    
+                    // Width relative to duration (clamped)
+                    const w = Math.max(30, Math.min(150, d.dur));
+                    bar.style.minWidth = w + 'px'; // using min-width with flex
+                    bar.style.width = w + 'px';
+                    
+                    con.appendChild(bar);
+                });
+            },
+
+            updateGraph: function() {
+                // Classes
+                this.data.forEach((_, i) => {
+                    const b = document.getElementById('bar-'+i);
+                    b.classList.remove('active', 'past');
+                    if(i < this.idx) b.classList.add('past');
+                    if(i === this.idx) b.classList.add('active');
+                });
+                // Scroll Center
+                const active = document.getElementById('bar-'+this.idx);
+                if(active) {
+                    active.scrollIntoView({ behavior: 'smooth', inline: 'center' });
+                }
+            },
+
+            togglePause: function() {
+                this.paused = !this.paused;
+                const btn = document.getElementById('btn-pause');
+                if(this.paused) {
+                    btn.innerText = "REANUDAR";
+                    btn.style.color = "var(--primary)";
+                    document.body.style.opacity = "0.5";
+                } else {
+                    btn.innerText = "PAUSA";
+                    btn.style.color = "white";
+                    document.body.style.opacity = "1";
+                }
+            },
+
+            skipBlock: function() {
+                this.elapsed += this.timeLeft; // Add skipped time to elapsed essentially
+                this.loadSegment(this.idx+1);
+            },
+
+            confirmExit: function() {
+                if(confirm("¿Terminar entrenamiento ahora?")) {
+                    this.finish();
+                }
+            },
+
+            finish: function() {
+                clearInterval(this.timer);
+                ui.switchScreen('summary-view');
+                this.speak("Entrenamiento completado. Gran trabajo.");
+                
+                // Fill Stats
+                document.getElementById('sum-time').innerText = this.fmt(this.elapsed);
+                document.getElementById('sum-dist').innerText = this.totalDist.toFixed(2);
+                
+                // Rough KCAL estimation (METs approx)
+                // Running at 8kmh ~ 8 METs. 10kmh ~ 10 METs.
+                // Formula: kcal = MET * weight(75kg avg) * time(hours)
+                // Simplified: dist(km) * weight(75) * 1.03
+                const kcal = this.totalDist * 75 * 1.05; 
+                document.getElementById('sum-cal').innerText = Math.floor(kcal);
+                
+                // Avg Speed
+                const avg = (this.totalDist / (this.elapsed/3600));
+                document.getElementById('sum-avg').innerText = avg.toFixed(1) + " km/h";
+            },
+
+            fmt: function(s) {
+                const m = Math.floor(s/60).toString().padStart(2,'0');
+                const sc = Math.floor(s%60).toString().padStart(2,'0');
+                return `${m}:${sc}`;
+            },
+
+            speak: function(txt) {
+                const u = new SpeechSynthesisUtterance(txt);
+                u.rate = 1.1; u.lang = 'es-ES';
+                this.tts.speak(u);
+            },
+
+            reqWakeLock: async function() {
+                try { this.wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
+            }
+        };
+    </script>
+</body>
+</html>
