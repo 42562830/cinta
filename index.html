@@ -2,264 +2,344 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>TECHNO-RUNNER MOBILE</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>TECHNO-RUNNER ELITE</title>
     
     <!-- FUENTE PREMIUM: INTER -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&display=swap" rel="stylesheet">
 
     <style>
         :root {
-            --bg-dark: #000000;
-            --card-bg: #121212;
-            --primary: #CCFF00; /* Volt - Technogym Style */
-            --accent: #FF3B30; /* Red - Alert */
-            --endurance: #BF5AF2; /* Purple */
-            --cool: #32ADE6; /* Blue */
-            --text: #FFFFFF;
-            --text-dim: #98989D;
-            --font-stack: 'Inter', -apple-system, sans-serif;
+            /* PALETA APPLE DARK MODE REFINADA */
+            --bg-deep: #000000;
+            --bg-surface: #1C1C1E;
+            --bg-glass: rgba(28, 28, 30, 0.75);
             
-            /* Alturas dinámicas para evitar scroll en entreno */
-            --header-h: 50px;
-            --dock-h: 90px;
+            /* ACENTOS VIBRANTES */
+            --primary: #CCFF00; /* Volt */
+            --accent: #FF3B30; /* iOS Red */
+            --endurance: #BF5AF2; /* iOS Purple */
+            --cool: #64D2FF; /* iOS Cyan */
+            
+            --text-main: #FFFFFF;
+            --text-sec: #8E8E93;
+            
+            --font-stack: 'Inter', -apple-system, sans-serif;
+            --safe-bottom: env(safe-area-inset-bottom, 20px);
+            --safe-top: env(safe-area-inset-top, 20px);
         }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-stack); -webkit-tap-highlight-color: transparent; user-select: none; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-stack); -webkit-tap-highlight-color: transparent; user-select: none; outline: none; }
 
         body {
-            background-color: var(--bg-dark);
-            color: var(--text);
-            height: 100dvh; /* Dynamic Viewport Height para móviles */
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            height: 100dvh;
+            display: flex; flex-direction: column; overflow: hidden;
             font-size: 16px;
         }
 
-        /* --- FONDO AMBIENTAL --- */
+        /* --- VIDEO ONBOARDING (INTRO) --- */
+        #bg-video-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; overflow: hidden; pointer-events: none;
+            transition: opacity 1s ease;
+        }
+        #bg-video {
+            width: 100%; height: 100%; object-fit: cover;
+            transform: scale(1.1);
+        }
+        .video-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.8) 60%, #000 100%);
+            backdrop-filter: blur(2px);
+        }
+
+        /* --- VIDEO WORKOUT (FONDO ENTRENAMIENTO) --- */
+        #workout-video-container {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1; overflow: hidden; pointer-events: none; opacity: 0;
+            transition: opacity 1s ease;
+        }
+        #workout-video {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+        .workout-video-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            /* Viñeta oscura para asegurar legibilidad de datos */
+            background: radial-gradient(circle at center, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.85) 80%);
+            backdrop-filter: contrast(1.1) brightness(0.9);
+        }
+
+        /* --- FONDO AMBIENTAL (Glow Detrás de UI) --- */
         .ambient-glow {
             position: absolute; width: 100%; height: 100%; top: 0; left: 0; z-index: -1;
-            background: radial-gradient(circle at 50% 50%, #1a1a1a 0%, #000 90%);
-            transition: background 1.5s ease;
+            background: radial-gradient(circle at 50% 40%, #111 0%, #000 80%);
+            opacity: 0; transition: opacity 1s ease, background 1.5s ease;
         }
-        body[data-mood="sprint"] .ambient-glow { background: radial-gradient(circle at 50% 30%, rgba(255, 59, 48, 0.25) 0%, #000 80%); }
-        body[data-mood="climb"] .ambient-glow { background: radial-gradient(circle at 50% 30%, rgba(191, 90, 242, 0.25) 0%, #000 80%); }
-        body[data-mood="cruise"] .ambient-glow { background: radial-gradient(circle at 50% 30%, rgba(50, 173, 230, 0.2) 0%, #000 80%); }
+        /* Estados de visibilidad */
+        body.mode-app .ambient-glow { opacity: 1; }
+        body.mode-app #bg-video-container { opacity: 0; } 
+        body.mode-workout #workout-video-container { opacity: 1; }
+
+        body[data-mood="sprint"] .ambient-glow { background: radial-gradient(circle at 50% 30%, rgba(255, 59, 48, 0.3) 0%, rgba(0,0,0,0) 70%); }
+        body[data-mood="climb"] .ambient-glow { background: radial-gradient(circle at 50% 30%, rgba(191, 90, 242, 0.3) 0%, rgba(0,0,0,0) 70%); }
 
         /* --- PANTALLAS --- */
         .screen {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: var(--bg-dark);
             display: flex; flex-direction: column;
-            opacity: 0; pointer-events: none; z-index: 0;
-            transition: opacity 0.3s ease;
-            padding-bottom: env(safe-area-inset-bottom); /* iPhone Home Bar fix */
+            opacity: 0; pointer-events: none; z-index: 0; transform: scale(0.96);
+            transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+            padding-bottom: var(--safe-bottom);
         }
-        .screen.active { opacity: 1; pointer-events: all; z-index: 10; }
+        .screen.active { opacity: 1; pointer-events: all; z-index: 10; transform: scale(1); }
 
-        /* --- 1. SETUP MENU (Scrollable) --- */
-        #setup-view { padding: 20px; overflow-y: auto; }
+        /* --- 0. ONBOARDING VIEW --- */
+        #onboarding-view {
+            justify-content: flex-end; padding: 40px 30px; z-index: 20;
+        }
+        .onb-content { margin-bottom: 20px; animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
         
-        .header { margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #333; display:flex; justify-content:space-between; align-items:flex-end;}
-        .header h1 { font-style: italic; font-weight: 900; font-size: 1.8rem; letter-spacing: -1px; line-height: 1; color: white; }
+        .onb-title { font-size: 3.5rem; font-weight: 900; font-style: italic; line-height: 0.9; letter-spacing: -2px; margin-bottom: 10px; }
+        .onb-subtitle { font-size: 1rem; color: #ccc; font-weight: 500; margin-bottom: 30px; letter-spacing: 0.5px; }
+        .onb-subtitle span { color: var(--primary); font-weight: 700; }
+
+        .input-group { margin-bottom: 15px; position: relative; }
+        .glass-input {
+            width: 100%; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 18px 20px; border-radius: 16px; color: white; font-size: 1.1rem;
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            transition: all 0.3s; font-weight: 600;
+        }
+        .glass-input::placeholder { color: rgba(255,255,255,0.4); font-weight: 400; }
+        .glass-input:focus { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.3); transform: translateY(-2px); }
+        
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* --- 1. SETUP MENU --- */
+        #setup-view { padding: 0 24px; overflow-y: auto; padding-top: calc(var(--safe-top) + 20px); }
+        
+        .header { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom: 30px; }
+        .header h1 { font-style: italic; font-weight: 900; font-size: 2rem; letter-spacing: -1.5px; line-height: 1; color: white; }
         .header h1 span { color: var(--primary); }
-        .version { font-size: 0.75rem; color: #555; font-weight: 700; background: #222; padding: 4px 8px; border-radius: 6px;}
+        .user-badge { font-size: 0.8rem; color: var(--primary); font-weight: 700; background: rgba(204,255,0,0.1); padding: 6px 12px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px;}
 
-        .section-title { font-size: 0.8rem; text-transform: uppercase; color: var(--text-dim); margin: 20px 0 10px 0; font-weight: 700; letter-spacing: 0.5px;}
+        .section-title { font-size: 0.75rem; text-transform: uppercase; color: var(--text-sec); margin: 30px 0 15px 0; font-weight: 700; letter-spacing: 1.5px;}
 
-        /* Tarjetas de Selección */
-        .mode-grid { display: flex; flex-direction: column; gap: 12px; }
-        
+        .mode-grid { display: flex; flex-direction: column; gap: 16px; }
         .opt-card {
-            background: var(--card-bg); border: 1px solid #333; border-radius: 16px; padding: 16px;
-            transition: all 0.2s; position: relative;
+            background: var(--bg-surface); border-radius: 22px; padding: 20px; position: relative;
+            transition: transform 0.1s, background 0.3s; border: 1px solid transparent;
         }
-        .opt-card.active { border-color: var(--primary); background: rgba(204, 255, 0, 0.05); }
+        .opt-card.active { background: #28282A; border-color: rgba(255,255,255,0.1); }
+        .opt-card::before { content:''; position: absolute; left: 0; top: 15%; bottom: 15%; width: 4px; background: var(--primary); opacity: 0; border-radius: 0 4px 4px 0; transition: opacity 0.3s; }
+        .opt-card.active::before { opacity: 1; }
 
-        .card-header { display: flex; align-items: center; justify-content: space-between; min-height: 44px; /* Hit area */ }
-        .card-left { display: flex; align-items: center; gap: 12px; }
-        .card-icon { font-size: 1.5rem; }
-        .card-title { font-weight: 800; font-size: 1.1rem; text-transform: uppercase; color: #fff; }
+        .card-header { display: flex; align-items: center; justify-content: space-between; }
+        .card-left { display: flex; align-items: center; gap: 16px; }
+        .card-icon { font-size: 1.8rem; filter: grayscale(100%); transition: filter 0.3s; }
+        .opt-card.active .card-icon { filter: grayscale(0%); text-shadow: 0 0 15px rgba(255,255,255,0.3); }
+        .card-title { font-weight: 700; font-size: 1.1rem; color: #fff; letter-spacing: -0.3px; }
         
-        /* Botón Info más grande */
-        .info-btn {
-            width: 44px; height: 44px; /* Touch friendly */
-            display: flex; align-items: center; justify-content: center;
-            background: transparent; border: none; color: var(--text-dim); font-size: 1.2rem;
-            margin-right: -10px; cursor: pointer;
-        }
+        .info-btn { width: 32px; height: 32px; border-radius: 50%; background: #333; color: #aaa; border: none; font-weight: bold; }
 
-        /* Scroll horizontal de variantes */
-        .variant-scroll {
-            display: flex; gap: 10px; overflow-x: auto; margin-top: 12px; padding-bottom: 4px;
-            /* Hide Scrollbar */
-            scrollbar-width: none; -ms-overflow-style: none;
-        }
+        .variant-scroll { display: flex; gap: 10px; overflow-x: auto; margin-top: 16px; padding-bottom: 4px; scrollbar-width: none; }
         .variant-scroll::-webkit-scrollbar { display: none; }
         
         .pill { 
-            background: #222; color: #888; padding: 10px 20px; border-radius: 25px; 
-            font-size: 0.85rem; font-weight: 700; white-space: nowrap; border: 1px solid transparent; 
+            background: rgba(255,255,255,0.06); color: var(--text-sec); padding: 10px 20px; border-radius: 100px; 
+            font-size: 0.85rem; font-weight: 600; white-space: nowrap; transition: all 0.2s; border: 1px solid transparent;
         }
-        .pill.active { background: var(--text); color: #000; box-shadow: 0 2px 10px rgba(255,255,255,0.2); }
+        .pill.active { background: var(--text-main); color: #000; transform: scale(1.05); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
 
-        /* SLIDERS TÁCTILES MEJORADOS */
-        .slider-box { background: var(--card-bg); padding: 20px; border-radius: 16px; border: 1px solid #333; margin-bottom: 10px;}
-        .slider-row { margin-bottom: 20px; }
-        .slider-row:last-child { margin-bottom: 0; }
-        .slider-label { display: flex; justify-content: space-between; margin-bottom: 12px; font-weight: 700; font-size: 0.95rem; }
+        .slider-box { background: var(--bg-surface); padding: 24px; border-radius: 22px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.05);}
+        .slider-label { display: flex; justify-content: space-between; margin-bottom: 15px; font-weight: 600; font-size: 0.95rem; color: white;}
         
-        /* Custom Range Input CSS */
-        input[type=range] {
-            -webkit-appearance: none; width: 100%; background: transparent; height: 30px; /* Hit area height */
-            cursor: pointer;
-        }
-        input[type=range]:focus { outline: none; }
-        
-        /* Track */
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%; height: 6px; cursor: pointer; background: #333; border-radius: 3px;
-        }
-        /* Thumb (El botón que arrastras) */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; cursor: pointer; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; cursor: pointer; border-radius: 3px; background: #333; }
         input[type=range]::-webkit-slider-thumb {
-            height: 28px; width: 28px; border-radius: 50%; background: var(--primary); cursor: pointer;
-            -webkit-appearance: none; margin-top: -11px; /* Center on track */
-            box-shadow: 0 2px 10px rgba(0,0,0,0.5); border: 2px solid #fff;
+            height: 28px; width: 28px; border-radius: 50%; background: #fff; cursor: pointer; -webkit-appearance: none; margin-top: -11px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5); transition: transform 0.1s;
         }
 
         .btn-main {
             width: 100%; background: var(--primary); color: #000; border: none; padding: 22px;
-            border-radius: 50px; font-size: 1.2rem; font-weight: 900; text-transform: uppercase; margin-top: 20px;
-            box-shadow: 0 5px 20px rgba(204, 255, 0, 0.3); margin-bottom: 30px;
+            border-radius: 20px; font-size: 1.1rem; font-weight: 800; text-transform: uppercase; margin-top: 30px;
+            box-shadow: 0 0 20px rgba(204, 255, 0, 0.2); transition: transform 0.1s, box-shadow 0.2s; letter-spacing: 1px;
         }
+        .btn-main:active { transform: scale(0.98); box-shadow: 0 0 10px rgba(204, 255, 0, 0.1); }
 
-        /* --- 2. WORKOUT HUD (Diseño flexible vertical) --- */
-        #workout-view { padding: 0; overflow: hidden; }
+        /* --- 2. WORKOUT HUD --- */
+        #workout-view { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 
         .hud-header {
-            height: var(--header-h); padding: 0 20px; display: flex; justify-content: space-between; align-items: center;
-            background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); z-index: 2;
+            position: absolute; top: 0; left: 0; width: 100%; height: 70px;
+            padding: 0 24px; display: flex; justify-content: space-between; align-items: center;
+            background: rgba(10, 10, 10, 0.4); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            z-index: 20; border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding-top: var(--safe-top);
         }
         
-        /* Contenedor Gráfica Flexible */
         #visualizer-container {
-            flex-shrink: 0;
-            height: 15vh; /* 15% de la altura de pantalla */
-            min-height: 80px; max-height: 140px;
-            width: 100%; display: flex; align-items: flex-end;
-            padding: 0 50vw; /* Center Start */
-            overflow-x: hidden; position: relative; gap: 2px;
-            mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
-            -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
-            margin-top: 10px;
+            flex-shrink: 0; height: 16vh; width: 100%; display: flex; align-items: flex-end;
+            padding: 0 50vw; overflow-x: hidden; position: relative; gap: 4px;
+            mask-image: linear-gradient(to right, transparent, black 20%, black 80%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 20%, black 80%, transparent);
+            margin-top: 80px; z-index: 5;
         }
-        .v-bar { flex-shrink: 0; width: 14vw; max-width: 60px; background: #333; border-radius: 4px 4px 0 0; opacity: 0.3; transition: all 0.3s; }
-        .v-bar.active { background: #fff; opacity: 1; border: 1px solid #fff; z-index: 5; transform: scale(1.1); box-shadow: 0 0 15px rgba(255,255,255,0.2); }
+        .v-bar { 
+            flex-shrink: 0; width: 12vw; max-width: 50px; background: rgba(255,255,255,0.1); border-radius: 6px; 
+            opacity: 0.3; transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); 
+        }
+        .v-bar.active { opacity: 1; transform: scaleY(1.1); box-shadow: 0 0 20px rgba(255,255,255,0.3); background: #fff; }
         .v-bar[data-t="high"] { background: var(--accent); }
         .v-bar[data-t="mid"] { background: var(--endurance); }
         .v-bar[data-t="low"] { background: var(--primary); }
-        .v-bar[data-t="warm"], .v-bar[data-t="cool"] { background: var(--cool); }
 
-        /* Anillo Central Responsivo */
-        .ring-container {
-            flex: 1; /* Ocupa el espacio sobrante */
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            position: relative; min-height: 200px;
-        }
-        .progress-svg {
-            width: 80vw; height: 80vw; /* Cuadrado responsivo */
-            max-width: 320px; max-height: 320px;
-            transform: rotate(-90deg);
-        }
-        /* Ajustar SVG en pantallas muy cortas (landscape) */
-        @media (max-height: 600px) { .progress-svg { width: 45vh; height: 45vh; } }
+        .ring-container { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; z-index: 5; }
+        .progress-svg { width: 75vw; height: 75vw; max-width: 300px; max-height: 300px; transform: rotate(-90deg); filter: drop-shadow(0 0 20px rgba(0,0,0,0.5));}
+        @media (max-height: 680px) { .progress-svg { width: 45vh; height: 45vh; } }
 
-        .ring-bg { fill: none; stroke: #222; stroke-width: 6; }
-        .ring-fg { fill: none; stroke: var(--primary); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+        .ring-bg { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 8; }
+        .ring-fg { fill: none; stroke: var(--primary); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 0.5s ease; filter: drop-shadow(0 0 8px rgba(0,0,0,0.5)); }
 
-        .ring-data { position: absolute; top:50%; left:50%; transform:translate(-50%, -50%); text-align: center; width: 100%;}
-        .phase-name { font-size: 1.5rem; font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1; margin-bottom: 5px; }
-        .main-timer { font-size: 5rem; font-weight: 800; line-height: 0.9; font-variant-numeric: tabular-nums; letter-spacing: -2px; }
-        .next-info { margin-top: 10px; background: #222; padding: 6px 14px; border-radius: 12px; font-size: 0.8rem; color: #aaa; display: inline-block;}
+        .ring-data { position: absolute; top:50%; left:50%; transform:translate(-50%, -50%); text-align: center; width: 100%; text-shadow: 0 4px 20px rgba(0,0,0,1);}
+        .phase-name { font-size: 1.4rem; font-weight: 900; font-style: italic; text-transform: uppercase; line-height: 1; margin-bottom: 8px; letter-spacing: -0.5px; }
+        .main-timer { font-size: 5rem; font-weight: 800; line-height: 0.9; font-variant-numeric: tabular-nums; letter-spacing: -3px; }
+        .next-info { margin-top: 15px; background: rgba(0,0,0,0.6); padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; color: #ddd; display: inline-block; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1);}
 
-        /* Tarjetas de Datos */
-        .metrics-row {
-            display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 15px 15px 15px;
-            flex-shrink: 0; /* No encoger */
-        }
-        .m-card { background: #1a1a1a; border-radius: 16px; padding: 12px; text-align: center; border-top: 3px solid #444; }
-        .m-val { font-size: 2.5rem; font-weight: 900; color: #fff; line-height: 1; }
-        .m-label { font-size: 0.75rem; color: #888; font-weight: 700; margin-top: 4px; }
+        .metrics-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0 24px 20px 24px; flex-shrink: 0; z-index: 5;}
+        /* Tarjetas transparentes para dejar ver el video */
+        .m-card { background: rgba(20, 20, 20, 0.4); border-radius: 20px; padding: 15px; text-align: center; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.05); }
+        .m-val { font-size: 2.2rem; font-weight: 800; color: #fff; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -1px;}
+        .m-label { font-size: 0.7rem; color: rgba(255,255,255,0.7); font-weight: 700; margin-top: 6px; letter-spacing: 0.5px; text-transform: uppercase;}
 
-        /* Botonera Inferior */
         .dock {
-            padding: 0 15px 20px 15px; display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 12px;
-            padding-bottom: calc(20px + env(safe-area-inset-bottom));
+            padding: 10px 24px calc(15px + var(--safe-bottom)) 24px; 
+            display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 16px;
+            background: rgba(10, 10, 10, 0.6); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+            border-top: 1px solid rgba(255,255,255,0.08); z-index: 20;
         }
         .btn-dock {
-            border: none; border-radius: 14px; padding: 18px 0; font-size: 0.95rem; font-weight: 800; text-transform: uppercase; color: white;
+            height: 60px; border: none; border-radius: 18px; 
+            font-size: 1rem; font-weight: 800; text-transform: uppercase; color: white;
+            display: flex; align-items: center; justify-content: center; transition: transform 0.1s;
         }
-        .btn-stop { background: rgba(255, 59, 48, 0.2); color: var(--accent); }
-        .btn-pause { background: #333; }
-        .btn-skip { background: #333; color: var(--primary); }
+        .btn-dock:active { transform: scale(0.95); }
+        .btn-stop { background: rgba(255, 69, 58, 0.2); color: var(--accent); }
+        .btn-pause { background: rgba(255,255,255,0.1); font-size: 1.2rem; }
+        .btn-skip { background: rgba(204, 255, 0, 0.15); color: var(--primary); }
 
-        /* --- 3. MODAL Y OVERLAY --- */
-        #modal-overlay {
-            position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(10px);
-            z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px;
-        }
-        .modal-box {
-            background: #1c1c1c; border-radius: 20px; padding: 25px; width: 100%; max-width: 400px; border: 1px solid #444;
-            max-height: 80vh; overflow-y: auto;
-        }
-        .modal-close-btn { width: 100%; padding: 16px; background: #333; color: white; border: none; border-radius: 12px; font-weight: bold; margin-top: 20px;}
+        /* --- 3. SUMMARY VIEW --- */
+        #summary-view { padding: 40px 24px; align-items: center; justify-content: flex-start; text-align: center; overflow-y: auto;}
+        
+        .summary-hero { margin-top: 20px; margin-bottom: 40px; }
+        .hero-val { font-size: 5rem; font-weight: 900; color: var(--primary); letter-spacing: -3px; line-height: 1; text-shadow: 0 0 30px rgba(204,255,0,0.2); }
+        .hero-label { font-size: 1rem; color: #888; text-transform: uppercase; font-weight: 700; letter-spacing: 2px; margin-top: 5px; }
 
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; margin-bottom: 40px; }
+        .stat-item { background: var(--bg-surface); padding: 20px 10px; border-radius: 22px; }
+        .stat-n { font-size: 1.6rem; font-weight: 800; color: white; font-variant-numeric: tabular-nums;}
+        .stat-l { font-size: 0.7rem; color: var(--text-sec); text-transform: uppercase; font-weight: 600; margin-top: 4px;}
+
+        /* --- ALERTS & MODALS --- */
         #alert-overlay {
             position: absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            background: rgba(0,0,0,0.6); opacity: 0; transition: opacity 0.2s; z-index: 50;
+            background: rgba(0,0,0,0.3); opacity: 0; transition: opacity 0.2s; z-index: 50; backdrop-filter: blur(4px);
         }
         #alert-overlay.show { opacity: 1; }
-        .big-num { font-size: 10rem; font-weight: 900; color: var(--primary); line-height: 0.8; text-shadow: 0 0 30px rgba(0,0,0,0.5); }
-        .big-txt { font-size: 2rem; color: white; font-style: italic; text-transform: uppercase; font-weight: 800;}
+        .big-num { font-size: 10rem; font-weight: 900; color: var(--primary); line-height: 0.8; letter-spacing: -5px; animation: pulseAlert 0.8s infinite alternate; }
+        .big-txt { font-size: 2rem; color: white; font-style: italic; text-transform: uppercase; font-weight: 900; margin-top: 10px;}
+        @keyframes pulseAlert { from { transform: scale(1); } to { transform: scale(1.05); } }
 
-        /* --- 4. SUMMARY VIEW --- */
-        #summary-view { padding: 30px; align-items: center; justify-content: center; text-align: center; }
-        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; margin: 30px 0; }
-        .stat-item { background: #222; padding: 20px 10px; border-radius: 16px; }
-        .stat-n { font-size: 2rem; font-weight: 800; color: white; }
-        .stat-l { font-size: 0.8rem; color: #888; text-transform: uppercase; font-weight: 700;}
+        #modal-overlay {
+            position: fixed; top:0; left:0; width:100%; height:100%; 
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            z-index: 100; display: none; align-items: center; justify-content: center; padding: 30px;
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .modal-box {
+            background: #1C1C1E; border-radius: 24px; padding: 30px; width: 100%; max-width: 400px; 
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1); transform: scale(0.95); transition: transform 0.3s;
+        }
+        #modal-overlay.open { opacity: 1; }
+        #modal-overlay.open .modal-box { transform: scale(1); }
+        .modal-close-btn { width: 100%; padding: 16px; background: #333; color: white; border: none; border-radius: 14px; font-weight: 700; margin-top: 25px;}
 
     </style>
 </head>
 <body>
 
+    <!-- 0. ONBOARDING BACKGROUND VIDEO -->
+    <div id="bg-video-container">
+        <!-- Video introductorio, debe llamarse tal cual o cambiar el nombre -->
+        <video id="bg-video" autoplay muted loop playsinline>
+            <source src="1592344_Rear_Gym_1080x1920.mp4" type="video/mp4">
+        </video>
+        <div class="video-overlay"></div>
+    </div>
+
+    <!-- 1. WORKOUT BACKGROUND VIDEO (NUEVO) -->
+    <!-- Este es el video fondo.mp4 que se sincroniza con la velocidad -->
+    <div id="workout-video-container">
+        <video id="workout-video" loop muted playsinline>
+            <source src="fondo.mp4" type="video/mp4">
+        </video>
+        <!-- Overlay mas oscuro para que se lean los numeros -->
+        <div class="workout-video-overlay"></div>
+    </div>
+
     <div class="ambient-glow"></div>
 
-    <!-- PANTALLA SETUP -->
-    <div id="setup-view" class="screen active">
+    <!-- PANTALLA 0: ONBOARDING / DATOS -->
+    <div id="onboarding-view" class="screen active">
+        <div class="onb-content">
+            <div class="onb-title">TECHNO<br><span style="color:transparent; -webkit-text-stroke: 1px white;">RUNNER</span></div>
+            <div class="onb-subtitle">ENTRENAMIENTO <span>PERSONALIZADO</span></div>
+            
+            <div class="input-group">
+                <input type="text" id="in-name" class="glass-input" placeholder="Tu Nombre (ej. Nacho)" autocomplete="off">
+            </div>
+            
+            <div class="form-row">
+                <div class="input-group">
+                    <input type="number" id="in-age" class="glass-input" placeholder="Edad" inputmode="numeric">
+                </div>
+                <div class="input-group">
+                    <input type="number" id="in-weight" class="glass-input" placeholder="Peso (kg)" inputmode="numeric">
+                </div>
+            </div>
+
+            <button class="btn-main" onclick="app.saveUser()">ENTRAR</button>
+            <div style="font-size:0.7rem; color:rgba(255,255,255,0.5); text-align:center; margin-top:20px;">DISEÑADO POR NACHOGG</div>
+        </div>
+    </div>
+
+    <!-- PANTALLA 1: SETUP -->
+    <div id="setup-view" class="screen">
         <div class="header">
             <div>
                 <h1>TECHNO<span>RUNNER</span></h1>
-                <div style="font-size:0.8rem; color:#888; margin-top:4px;">Mobile Edition</div>
+                <div style="font-size:0.8rem; color:#888; font-weight:500;">Configuración de Sesión</div>
             </div>
-            <div class="version">v3.0</div>
+            <div class="user-badge" id="display-name">USER</div>
         </div>
 
         <div class="section-title">OBJETIVO</div>
         <div class="mode-grid">
-            
             <!-- HIIT -->
             <div class="opt-card active" id="card-hiit" onclick="ui.selectCat('HIIT')">
                 <div class="card-header">
-                    <div class="card-left">
-                        <span class="card-icon">⚡</span>
-                        <div class="card-title">HIIT / Sprint</div>
-                    </div>
-                    <button class="info-btn" onclick="ui.showInfo('HIIT', event)">ℹ</button>
+                    <div class="card-left"><span class="card-icon">⚡</span><div class="card-title">HIIT / Sprint</div></div>
+                    <button class="info-btn" onclick="ui.showInfo('HIIT', event)">i</button>
                 </div>
                 <div class="variant-scroll" id="vars-HIIT">
                     <div class="pill active" onclick="ui.selectVar('classic', this, event)">Clásico</div>
@@ -267,60 +347,46 @@
                     <div class="pill" onclick="ui.selectVar('tabata', this, event)">Tabata</div>
                 </div>
             </div>
-
             <!-- HILLS -->
             <div class="opt-card" id="card-hills" onclick="ui.selectCat('HILLS')">
                 <div class="card-header">
-                    <div class="card-left">
-                        <span class="card-icon">⛰️</span>
-                        <div class="card-title">Montaña</div>
-                    </div>
-                    <button class="info-btn" onclick="ui.showInfo('HILLS', event)">ℹ</button>
+                    <div class="card-left"><span class="card-icon">⛰️</span><div class="card-title">Montaña</div></div>
+                    <button class="info-btn" onclick="ui.showInfo('HILLS', event)">i</button>
                 </div>
                 <div class="variant-scroll" id="vars-HILLS" style="display:none">
                     <div class="pill active" onclick="ui.selectVar('rolling', this, event)">Rolling</div>
                     <div class="pill" onclick="ui.selectVar('everest', this, event)">Everest</div>
-                    <div class="pill" onclick="ui.selectVar('hike', this, event)">Hike</div>
                 </div>
             </div>
-
             <!-- ENDURANCE -->
             <div class="opt-card" id="card-endurance" onclick="ui.selectCat('ENDURANCE')">
                 <div class="card-header">
-                    <div class="card-left">
-                        <span class="card-icon">🏃</span>
-                        <div class="card-title">Fondo</div>
-                    </div>
-                    <button class="info-btn" onclick="ui.showInfo('ENDURANCE', event)">ℹ</button>
+                    <div class="card-left"><span class="card-icon">🏃</span><div class="card-title">Fondo</div></div>
+                    <button class="info-btn" onclick="ui.showInfo('ENDURANCE', event)">i</button>
                 </div>
                 <div class="variant-scroll" id="vars-ENDURANCE" style="display:none">
                     <div class="pill active" onclick="ui.selectVar('tempo', this, event)">Tempo</div>
                     <div class="pill" onclick="ui.selectVar('prog', this, event)">Progreso</div>
-                    <div class="pill" onclick="ui.selectVar('fartlek', this, event)">Fartlek</div>
                 </div>
             </div>
         </div>
 
         <div class="section-title">AJUSTES</div>
         <div class="slider-box">
-            <div class="slider-row">
-                <div class="slider-label"><span>Duración</span><span id="disp-dur">30 min</span></div>
-                <input type="range" id="rng-dur" min="15" max="60" step="5" value="30" oninput="ui.updateSliders()">
-            </div>
-            <div class="slider-row" style="margin-top:30px;">
-                <div class="slider-label"><span>Nivel</span><span id="disp-lvl" style="color:var(--primary)">Intermedio</span></div>
-                <input type="range" id="rng-lvl" min="0" max="2" step="1" value="1" oninput="ui.updateSliders()">
-            </div>
+            <div class="slider-label"><span>Duración</span><span id="disp-dur">30 min</span></div>
+            <input type="range" id="rng-dur" min="15" max="60" step="5" value="30" oninput="ui.updateSliders()">
+            <div class="slider-label" style="margin-top:25px;"><span>Nivel</span><span id="disp-lvl" style="color:var(--primary)">Intermedio</span></div>
+            <input type="range" id="rng-lvl" min="0" max="2" step="1" value="1" oninput="ui.updateSliders()">
         </div>
 
-        <button class="btn-main" onclick="app.start()">EMPEZAR</button>
+        <button class="btn-main" onclick="app.start()">COMENZAR ENTRENAMIENTO</button>
     </div>
 
-    <!-- PANTALLA ENTRENAMIENTO -->
+    <!-- PANTALLA 2: WORKOUT -->
     <div id="workout-view" class="screen">
         <div class="hud-header">
-            <div style="font-weight:900; font-style:italic; font-size:0.9rem;">CMD <span style="color:var(--primary)">LIVE</span></div>
-            <div style="font-variant-numeric: tabular-nums; font-weight: 700; color: #bbb;" id="total-time">00:00</div>
+            <div style="font-weight:800; font-style:italic; font-size:0.9rem;">LIVE <span style="color:var(--accent)">●</span></div>
+            <div style="font-variant-numeric: tabular-nums; font-weight: 600; color: #fff;" id="total-time">00:00</div>
         </div>
 
         <div id="visualizer-container"></div>
@@ -338,48 +404,40 @@
         </div>
 
         <div class="metrics-row">
-            <div class="m-card" style="border-color: var(--primary);">
-                <div class="m-val" id="val-spd">0.0</div>
-                <div class="m-label">VELOCIDAD</div>
+            <div class="m-card">
+                <div class="m-val" id="val-spd">0.0</div><div class="m-label">VELOCIDAD</div>
             </div>
-            <div class="m-card" style="border-color: var(--accent);">
-                <div class="m-val" id="val-inc">0</div>
-                <div class="m-label">PENDIENTE %</div>
+            <div class="m-card">
+                <div class="m-val" id="val-inc">0</div><div class="m-label">PENDIENTE %</div>
             </div>
         </div>
 
         <div class="dock">
             <button class="btn-dock btn-stop" onclick="app.confirmExit()">STOP</button>
-            <button class="btn-dock btn-pause" id="btn-pause" onclick="app.togglePause()">PAUSA</button>
+            <button class="btn-dock btn-pause" id="btn-pause" onclick="app.togglePause()">II</button>
             <button class="btn-dock btn-skip" onclick="app.skipBlock()">SALTAR</button>
         </div>
 
         <div id="alert-overlay">
-            <div class="big-num" id="ov-num">3</div>
-            <div class="big-txt" id="ov-text">CAMBIO</div>
+            <div class="big-num" id="ov-num">3</div><div class="big-txt" id="ov-text">CAMBIO</div>
         </div>
     </div>
 
-    <!-- PANTALLA RESUMEN -->
+    <!-- PANTALLA 3: SUMMARY -->
     <div id="summary-view" class="screen">
-        <h1 style="font-style:italic; font-size:2.5rem; color:var(--primary); line-height:1;">BUEN<br>TRABAJO</h1>
+        <h1 style="font-style:italic; font-size:2rem; color:var(--text-main); margin-bottom:10px;">SESIÓN<br>COMPLETADA</h1>
+        <div style="width:40px; height:4px; background:var(--primary); margin:0 auto 30px auto; border-radius:2px;"></div>
+        
+        <div class="summary-hero">
+            <div class="hero-val" id="sum-cal">0</div>
+            <div class="hero-label">KCAL QUEMADAS</div>
+        </div>
+
         <div class="stat-grid">
-            <div class="stat-item">
-                <div class="stat-n" id="sum-time">00:00</div>
-                <div class="stat-l">Tiempo</div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-n" id="sum-dist">0.0</div>
-                <div class="stat-l">Km (Est)</div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-n" id="sum-cal">0</div>
-                <div class="stat-l">Kcal</div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-n" id="sum-avg">0.0</div>
-                <div class="stat-l">Media Km/h</div>
-            </div>
+            <div class="stat-item"><div class="stat-n" id="sum-dist">0.0</div><div class="stat-l">Kilómetros</div></div>
+            <div class="stat-item"><div class="stat-n" id="sum-time">00:00</div><div class="stat-l">Tiempo</div></div>
+            <div class="stat-item"><div class="stat-n" id="sum-avg">0.0</div><div class="stat-l">Ritmo Medio</div></div>
+            <div class="stat-item"><div class="stat-n" id="sum-pk">0.0</div><div class="stat-l">Vel. Máxima</div></div>
         </div>
         <button class="btn-main" onclick="location.reload()">MENU PRINCIPAL</button>
     </div>
@@ -387,9 +445,9 @@
     <!-- MODAL INFO -->
     <div id="modal-overlay" onclick="ui.closeModal()">
         <div class="modal-box" onclick="event.stopPropagation()">
-            <h2 id="mod-title" style="color:var(--primary); text-transform:uppercase; font-style:italic; margin-bottom:15px;">TITULO</h2>
-            <p id="mod-body" style="color:#ccc; line-height:1.5; font-size:1rem;"></p>
-            <button class="modal-close-btn" onclick="ui.closeModal()">ENTENDIDO</button>
+            <h2 id="mod-title" style="color:var(--primary); text-transform:uppercase; font-style:italic; margin-bottom:20px;">TITULO</h2>
+            <p id="mod-body" style="color:#ccc; line-height:1.6; font-size:1rem;"></p>
+            <button class="modal-close-btn" onclick="ui.closeModal()">CERRAR</button>
         </div>
     </div>
 
@@ -397,35 +455,31 @@
         // --- DATA & CONFIG ---
         const LEVELS = [
             { name: "PRINCIPIANTE", spdBase: 5, spdHigh: 8, incMax: 5 },
-            { name: "INTERMEDIO", spdBase: 6.5, spdHigh: 11, incMax: 9 },
+            { name: "INTERMEDIO", spdBase: 7, spdHigh: 11, incMax: 9 },
             { name: "AVANZADO", spdBase: 9, spdHigh: 15, incMax: 12 }
         ];
 
         const INFO_TEXT = {
-            HIIT: { t: "HIIT / Sprint", d: "Entrenamiento de intervalos. Alterna picos de velocidad máxima con recuperaciones activas. Ideal para quemar grasa rápidamente y mejorar la capacidad cardiovascular." },
-            HILLS: { t: "Montaña y Fuerza", d: "Enfocado en el tren inferior. Velocidades moderadas pero con alta inclinación para simular escalada. Fortalece glúteos y piernas sin impacto articular alto." },
-            ENDURANCE: { t: "Fondo y Resistencia", d: "Sesiones de larga duración a ritmo sostenido o progresivo. Mejora tu resistencia aeróbica base y prepara tu cuerpo para distancias medias." }
+            HIIT: { t: "HIIT / Sprint", d: "Entrenamiento de intervalos. Alterna picos de velocidad máxima con recuperaciones activas. Ideal para quemar grasa y mejorar VO2 Max." },
+            HILLS: { t: "Montaña", d: "Enfocado en fuerza. Velocidades controladas con alta inclinación. Simula escalada para fortalecer glúteos y piernas." },
+            ENDURANCE: { t: "Fondo", d: "Sesiones largas a ritmo sostenido. Mejora la resistencia aeróbica base y la eficiencia." }
         };
 
         const MOTIVATION = [
-            "¡Tú mandas!", "¡Respira hondo!", "¡Sigue empujando!", "¡Eres una máquina!", "¡No te rindas ahora!"
+            "¡Tú mandas!", "¡Mantén el foco!", "¡Sigue empujando!", "¡Eres una máquina!", "¡No te rindas ahora!", "¡Respira!"
         ];
 
         // --- UI CONTROLLER ---
         const ui = {
-            cat: 'HIIT',
-            var: 'classic',
+            cat: 'HIIT', var: 'classic',
 
             selectCat: function(c) {
                 this.cat = c;
                 document.querySelectorAll('.opt-card').forEach(el => el.classList.remove('active'));
                 document.getElementById('card-'+c.toLowerCase()).classList.add('active');
-                
                 document.querySelectorAll('.variant-scroll').forEach(el => el.style.display='none');
                 const box = document.getElementById('vars-'+c);
                 box.style.display = 'flex';
-                
-                // Select first var automatically
                 const first = box.querySelector('.pill');
                 if(first) this.selectVar(first.getAttribute('onclick').match(/'([^']+)'/)[1], first);
             },
@@ -438,21 +492,29 @@
             },
 
             updateSliders: function() {
-                const d = document.getElementById('rng-dur').value;
-                const l = document.getElementById('rng-lvl').value;
-                document.getElementById('disp-dur').innerText = d + " min";
-                document.getElementById('disp-lvl').innerText = LEVELS[l].name;
+                const rngD = document.getElementById('rng-dur');
+                const rngL = document.getElementById('rng-lvl');
+                document.getElementById('disp-dur').innerText = rngD.value + " min";
+                document.getElementById('disp-lvl').innerText = LEVELS[rngL.value].name;
+                this.setSliderFill(rngD); this.setSliderFill(rngL);
+            },
+            
+            setSliderFill: function(el) {
+                const val = (el.value - el.min) / (el.max - el.min) * 100;
+                el.style.background = `linear-gradient(to right, var(--primary) ${val}%, #333 ${val}%)`;
             },
 
             showInfo: function(k, ev) {
                 if(ev) ev.stopPropagation();
                 document.getElementById('mod-title').innerText = INFO_TEXT[k].t;
                 document.getElementById('mod-body').innerText = INFO_TEXT[k].d;
-                document.getElementById('modal-overlay').style.display = 'flex';
+                const ov = document.getElementById('modal-overlay');
+                ov.style.display = 'flex'; setTimeout(()=>ov.classList.add('open'),10);
             },
 
             closeModal: function() {
-                document.getElementById('modal-overlay').style.display = 'none';
+                const ov = document.getElementById('modal-overlay');
+                ov.classList.remove('open'); setTimeout(()=>ov.style.display='none',300);
             },
 
             switchScreen: function(id) {
@@ -465,11 +527,10 @@
         const generator = {
             build: function(cat, vart, dur, lvl) {
                 let segments = [];
-                const warm = 300; 
-                const cool = 300;
+                const warm = 300, cool = 300;
                 const workTime = (dur * 60) - warm - cool;
                 
-                segments.push({ type:'warm', name:'CALENTAMIENTO', dur:warm, spd: lvl.spdBase-1.5, inc:0 });
+                segments.push({ type:'warm', name:'CALENTAMIENTO', dur:warm, spd: lvl.spdBase-2, inc:0 });
 
                 if (cat === 'HIIT') {
                     if (vart === 'classic') { 
@@ -482,17 +543,13 @@
                 } else if (cat === 'HILLS') {
                     if (vart === 'everest') {
                         let rounds=Math.floor(workTime/120); for(let i=0;i<rounds;i++){ let inc=Math.min(15, 3+i+(lvl.incMax/5)); segments.push({type:'high', name:'ESCALADA', dur:120, spd:lvl.spdBase, inc:Math.round(inc)});}
-                    } else if (vart === 'hike') {
-                        let t=0; while(t<workTime){ segments.push({type:'high', name:'POWER HIKE', dur:180, spd:5.5, inc:lvl.incMax}); segments.push({type:'low', name:'LLANO', dur:60, spd:6, inc:2}); t+=240;}
                     } else { // Rolling
                         let t=0; while(t<workTime){ let hard=Math.random()>0.4; segments.push({type:hard?'high':'mid', name:hard?'SUBIDA':'PENDIENTE', dur:120, spd:lvl.spdBase, inc:hard?lvl.incMax:Math.floor(lvl.incMax/2)}); t+=120;}
                     }
                 } else { // Endurance
                     if (vart === 'tempo') { segments.push({type:'mid', name:'TEMPO RUN', dur:workTime, spd:lvl.spdHigh-1.5, inc:1}); }
-                    else if (vart === 'prog') {
+                    else { // Prog
                          let steps=Math.ceil(workTime/300), s=lvl.spdBase, incS=(lvl.spdHigh-lvl.spdBase)/steps; for(let i=0;i<steps;i++){ segments.push({type:'mid', name:`NIVEL ${i+1}`, dur:300, spd:s, inc:1}); s+=incS;}
-                    } else { // Fartlek
-                        let t=0; while(t<workTime){ let fast=Math.random()>0.5, d=Math.floor(Math.random()*120)+60; segments.push({type:fast?'high':'mid', name:fast?'RITMO ALTO':'RODAJE', dur:d, spd:fast?lvl.spdHigh-0.5:lvl.spdBase, inc:1}); t+=d;}
                     }
                 }
                 
@@ -503,20 +560,57 @@
 
         // --- MAIN APP ---
         const app = {
-            data: [], idx: 0, timeLeft: 0, totalTime: 0, elapsed: 0, totalDist: 0,
+            data: [], idx: 0, timeLeft: 0, totalTime: 0, elapsed: 0, totalDist: 0, maxSpd: 0,
             timer: null, paused: false, tts: window.speechSynthesis, wakeLock: null,
+            user: { name: 'Atleta', age: 25, weight: 70 }, // Default data
+            videoEl: null, // Referencia al video de entrenamiento
+
+            init: function() {
+                ui.updateSliders();
+                // Check if video plays (mobile browsers block autoplay sometimes)
+                const vid = document.getElementById('bg-video');
+                vid.play().catch(e=>console.log("Tap to play video"));
+                
+                // Preparamos la referencia al video de workout
+                this.videoEl = document.getElementById('workout-video');
+            },
+
+            saveUser: function() {
+                const n = document.getElementById('in-name').value.trim();
+                const a = document.getElementById('in-age').value;
+                const w = document.getElementById('in-weight').value;
+
+                if(n) this.user.name = n;
+                if(a) this.user.age = parseInt(a);
+                if(w) this.user.weight = parseInt(w);
+
+                document.getElementById('display-name').innerText = this.user.name;
+                
+                // Transition effect: Fade in UI, Fade out Intro Video
+                document.body.classList.add('mode-app'); 
+                ui.switchScreen('setup-view');
+            },
 
             start: function() {
                 const dur = parseInt(document.getElementById('rng-dur').value);
                 const lvlIdx = document.getElementById('rng-lvl').value;
                 this.data = generator.build(ui.cat, ui.var, dur, LEVELS[lvlIdx]);
                 this.totalTime = this.data.reduce((a,b)=>a+b.dur, 0);
-                this.elapsed = 0; this.totalDist = 0;
+                this.elapsed = 0; this.totalDist = 0; this.maxSpd = 0;
                 
+                // Activar modo entrenamiento para mostrar video de fondo
+                document.body.classList.add('mode-workout');
+                
+                // Iniciar reproducción del video de entrenamiento
+                if(this.videoEl) {
+                    this.videoEl.currentTime = 0;
+                    this.videoEl.play();
+                }
+
                 ui.switchScreen('workout-view');
                 this.renderGraph();
                 this.requestWakeLock();
-                this.speak("Sesión iniciada. Buen entrenamiento.");
+                this.speak(`Hola ${this.user.name}. Sesión configurada. Empezamos en 3, 2, 1.`);
                 this.loadSegment(0);
                 this.timer = setInterval(() => this.tick(), 1000);
             },
@@ -526,13 +620,22 @@
                 this.idx = i;
                 const s = this.data[i];
                 this.timeLeft = s.dur;
+                if(s.spd > this.maxSpd) this.maxSpd = s.spd;
                 
-                // UI
+                // VIDEO SYNC LOGIC
+                // Asumimos que el video base es de una persona corriendo a 10km/h
+                // Si s.spd es 5, playbackRate = 0.5. Si es 15, playbackRate = 1.5
+                if(this.videoEl) {
+                    let rate = s.spd / 10;
+                    // Limitamos para que no se detenga del todo ni vaya absurdo
+                    rate = Math.max(0.4, Math.min(2.0, rate));
+                    this.videoEl.playbackRate = rate;
+                }
+
                 document.getElementById('ph-title').innerText = s.name;
                 document.getElementById('val-spd').innerText = s.spd.toFixed(1);
                 document.getElementById('val-inc').innerText = s.inc;
                 
-                // Mood Colors
                 let mood='cruise', col='var(--primary)';
                 if(s.type==='high'){ mood='sprint'; col='var(--accent)'; }
                 if(s.type==='mid'){ mood='climb'; col='var(--endurance)'; }
@@ -541,31 +644,34 @@
                 document.body.setAttribute('data-mood', mood);
                 document.getElementById('ph-title').style.color = col;
                 document.getElementById('ring-arc').style.stroke = col;
-                
+                document.getElementById('val-spd').style.color = col;
+
                 const nxt = this.data[i+1];
                 document.getElementById('ph-next').innerText = nxt ? `Sig: ${nxt.name}` : "FINAL";
                 
                 this.updateGraph();
-                this.speak(`Cambio. ${s.name}. Velocidad ${s.spd}`);
+                
+                // Personalized TTS
+                if(Math.random() > 0.7) {
+                    this.speak(`${s.name}. Vamos ${this.user.name}, velocidad ${s.spd}`);
+                } else {
+                    this.speak(`Cambio. ${s.name}.`);
+                }
             },
 
             tick: function() {
                 if(this.paused) return;
                 this.timeLeft--; this.elapsed++;
                 
-                // Stats
                 this.totalDist += (this.data[this.idx].spd / 3600);
                 
-                // UI Updates
                 document.getElementById('ph-timer').innerText = this.fmt(this.timeLeft);
                 document.getElementById('total-time').innerText = this.fmt(Math.max(0, this.totalTime - this.elapsed));
                 
-                // Ring
                 const tot = this.data[this.idx].dur;
                 const off = 816 - ((this.timeLeft/tot)*816);
                 document.getElementById('ring-arc').style.strokeDashoffset = -off;
 
-                // Alerts
                 if(this.timeLeft <= 3 && this.timeLeft > 0) {
                     const ov = document.getElementById('alert-overlay');
                     ov.classList.add('show');
@@ -576,9 +682,10 @@
                     document.getElementById('alert-overlay').classList.remove('show');
                 }
                 
-                // Motivation
-                if(this.data[this.idx].type==='high' && this.timeLeft%40===0 && this.timeLeft>10) {
-                    this.speak(MOTIVATION[Math.floor(Math.random()*MOTIVATION.length)]);
+                // Smart Personalized Motivation
+                if(this.data[this.idx].type==='high' && this.timeLeft === 15) {
+                    const frases = [`¡Aguanta ${this.user.name}!`, "¡Último esfuerzo!", "¡No pares ahora!", `¡Eres grande ${this.user.name}!`];
+                    this.speak(frases[Math.floor(Math.random()*frases.length)]);
                 }
 
                 if(this.timeLeft<=0) this.loadSegment(this.idx+1);
@@ -587,8 +694,13 @@
             togglePause: function() {
                 this.paused = !this.paused;
                 const b = document.getElementById('btn-pause');
-                b.innerText = this.paused ? "SEGUIR" : "PAUSA";
+                b.innerText = this.paused ? "▶" : "II";
                 b.style.color = this.paused ? "var(--primary)" : "white";
+                
+                // Pausar/Reanudar video
+                if(this.videoEl) {
+                    this.paused ? this.videoEl.pause() : this.videoEl.play();
+                }
             },
 
             skipBlock: function() {
@@ -597,20 +709,44 @@
             },
 
             confirmExit: function() {
-                if(confirm("¿Terminar?")) this.finish();
+                if(confirm(`¿${this.user.name}, seguro que quieres terminar?`)) this.finish();
             },
 
             finish: function() {
                 clearInterval(this.timer);
+                
+                // Parar video y limpiar clases
+                if(this.videoEl) this.videoEl.pause();
+                document.body.classList.remove('mode-workout');
+
                 ui.switchScreen('summary-view');
-                this.speak("Entrenamiento terminado.");
+                this.speak(`Entrenamiento terminado. Excelente trabajo ${this.user.name}.`);
+                
+                const avg = (this.totalDist/(this.elapsed/3600)) || 0;
+                // Accurate Formula: Distance (km) * Weight (kg) * 1.036
+                const kcal = Math.floor(this.totalDist * this.user.weight * 1.036);
+
+                this.animateValue("sum-dist", 0, this.totalDist, 2000, 2);
+                this.animateValue("sum-cal", 0, kcal, 2000, 0);
+                this.animateValue("sum-pk", 0, this.maxSpd, 1500, 1);
+                
                 document.getElementById('sum-time').innerText = this.fmt(this.elapsed);
-                document.getElementById('sum-dist').innerText = this.totalDist.toFixed(2);
-                document.getElementById('sum-cal').innerText = Math.floor(this.totalDist * 75 * 1.05); // Approx Kcal
-                document.getElementById('sum-avg').innerText = (this.totalDist/(this.elapsed/3600)).toFixed(1);
+                document.getElementById('sum-avg').innerText = avg.toFixed(1);
             },
 
-            // --- VISUALIZER ---
+            animateValue: function(id, start, end, duration, decimals) {
+                if(start === end) return;
+                const range = end - start;
+                let current = start;
+                const increment = end > start ? range / (duration / 20) : 0;
+                const obj = document.getElementById(id);
+                const timer = setInterval(function() {
+                    current += increment;
+                    if (current >= end) { clearInterval(timer); current = end; }
+                    obj.innerHTML = current.toFixed(decimals);
+                }, 20);
+            },
+
             renderGraph: function() {
                 const c = document.getElementById('visualizer-container');
                 c.innerHTML = '';
@@ -620,7 +756,7 @@
                     b.className = 'v-bar'; b.id = 'bar-'+i; b.setAttribute('data-t', d.type);
                     const h = 20 + ((d.spd/maxS)*80);
                     b.style.height = h + '%';
-                    const w = Math.max(40, Math.min(100, d.dur)); // Clamp width
+                    const w = Math.max(30, Math.min(80, d.dur));
                     b.style.minWidth = w + 'px';
                     c.appendChild(b);
                 });
@@ -629,7 +765,7 @@
             updateGraph: function() {
                 this.data.forEach((_,i)=>{
                     const b = document.getElementById('bar-'+i);
-                    b.classList.remove('active'); b.style.opacity = i<this.idx ? 0.2 : (i===this.idx ? 1 : 0.3);
+                    b.classList.remove('active'); b.style.opacity = i<this.idx ? 0.3 : (i===this.idx ? 1 : 0.3);
                     if(i===this.idx) {
                         b.classList.add('active');
                         b.scrollIntoView({behavior:'smooth', inline:'center'});
@@ -641,6 +777,8 @@
             speak: function(t) { const u=new SpeechSynthesisUtterance(t); u.rate=1.1; u.lang='es-ES'; this.tts.speak(u); },
             requestWakeLock: async function() { try{ this.wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
         };
+
+        window.addEventListener('load', () => app.init());
     </script>
 </body>
 </html>
